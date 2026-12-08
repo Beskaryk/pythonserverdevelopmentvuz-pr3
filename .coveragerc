@@ -1,0 +1,9 @@
+[run]
+branch = True
+parallel = True
+source = src
+patch = subprocess
+
+[report]
+show_missing = True
+fail_under = 100

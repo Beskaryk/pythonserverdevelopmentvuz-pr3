@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 set "PYTHON_EXE=%~dp0.venv\Scripts\python.exe"
 if /i "%~1"=="setup" (
-    "%PYTHON_EXE%" -m pip install -r requirements.txt
+    "%PYTHON_EXE%" -m pip install -r requirements-dev.txt
     exit /b
 )
 if /i "%~1"=="worker" (
@@ -21,6 +21,16 @@ if /i "%~1"=="worker" (
 )
 if /i "%~1"=="samples" (
     "%PYTHON_EXE%" -m src.demo
+    exit /b
+)
+if /i "%~1"=="test" (
+    "%PYTHON_EXE%" -m coverage erase
+    if errorlevel 1 exit /b 1
+    "%PYTHON_EXE%" -m coverage run -m pytest -q
+    if errorlevel 1 exit /b 1
+    "%PYTHON_EXE%" -m coverage combine
+    if errorlevel 1 exit /b 1
+    "%PYTHON_EXE%" -m coverage report -m
     exit /b
 )
 "%PYTHON_EXE%" -m flask --app src.app run

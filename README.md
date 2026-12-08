@@ -103,3 +103,41 @@ file = Path("data/examples/sample-1.mp4")
 output = asyncio.run(Client().convert(file.name, file.read_bytes()))
 print(output)
 ```
+
+## Интеграционные тесты (этап 3)
+
+```powershell
+.\run.bat test
+```
+
+Команда запускает pytest под coverage с учётом ветвей и объединяет данные
+основного процесса, процесса очереди и CLI. Порог покрытия кода из `src/`
+задан в `.coveragerc`. Команда завершится ошибкой, если покрытие ниже 100%.
+
+Тесты поднимают реальный HTTP-сервер с временной SQLite. Через
+`await Client.convert(...)` они отправляют три разных MP4, ждут результаты
+через SSE и скачивают MP3. Дополнительно проверяются повтор задачи в
+`working`, ошибки FFmpeg и запросов, а также разрыв SSE.
+
+Детальный HTML-отчёт можно собрать после тестов:
+
+```powershell
+.\.venv\Scripts\python.exe -m coverage html
+```
+
+## Что показать на защите
+
+1. Запусти Flask, отправь один MP4 и покажи в ответе API `pending`.
+   На остановленном обработчике запись в `output` отсутствует.
+2. Запусти обработчик. Покажи результат в браузере, скачай MP3 и повтори
+   с двумя другими примерами. В инструментах разработчика открой запрос
+   `command-events/<id>` и покажи SSE. У быстрой задачи промежуточный
+   статус `working` может пройти между чтениями базы.
+3. Открой `data/journal.log` и покажи таблицы в `data/audio.sqlite3`.
+   Для просмотра из терминала при наличии утилиты SQLite:
+
+   ```powershell
+   sqlite3 -header -column data/audio.sqlite3 "SELECT identifier, content, state FROM command; SELECT command, state, result FROM output;"
+   ```
+
+4. Запусти `.\run.bat test` и покажи строку `TOTAL` в отчёте coverage.
