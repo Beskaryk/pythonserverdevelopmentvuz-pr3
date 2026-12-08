@@ -40,14 +40,22 @@ function encode(file) {
     });
 }
 
-async function waitForOutput(id) {
-    for (;;) {
-        const outputs = await api('output-fetch/' + id);
-        if (outputs.length) return outputs[0];
-        const command = await api('command-inspect?identifier=' + id);
-        status.textContent = 'Задача ' + id + ': ' + command.state;
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
+function waitForOutput(id) {
+    return new Promise((resolve, reject) => {
+        const events = new EventSource('/core/api/command-events/' + id);
+        events.onmessage = event => {
+            const {command, output} = JSON.parse(event.data);
+            status.textContent = 'Задача ' + id + ': ' + command.state;
+            if (output) {
+                events.close();
+                resolve(output);
+            }
+        };
+        events.onerror = () => {
+            events.close();
+            reject(new Error('Связь с сервером прервалась. Задача №' + id));
+        };
+    });
 }
 
 form.addEventListener('submit', async event => {
@@ -66,13 +74,11 @@ form.addEventListener('submit', async event => {
             timestamp, content: file.name, participant: participant.identifier,
             video: await encode(file)
         });
-        const output = reply.output || await waitForOutput(reply.command.identifier);
+        const output = await waitForOutput(reply.command.identifier);
         if (output.state === 'failed') throw new Error(output.exception);
-        status.textContent = output.result === 'test' ? 'Тестовый режим' : 'Готово';
-        if (output.result.startsWith('/audio/')) {
-            download.href = output.result;
-            download.hidden = false;
-        }
+        status.textContent = 'Готово';
+        download.href = output.result;
+        download.hidden = false;
     } catch (error) {
         status.textContent = error.message;
     } finally {

@@ -128,6 +128,22 @@ class Store:
                 "UPDATE command SET state = ?, video = NULL "
                 "WHERE identifier = ?", (output["state"], identifier))
 
+    def status(self, identifier):
+        """Прочитать команду и итог из одного снимка базы."""
+        with self.connect() as connection:
+            connection.execute("BEGIN")
+            row = connection.execute(
+                f"SELECT {COLUMNS['command']} FROM command "
+                "WHERE identifier = ?", (identifier,)).fetchone()
+            if row is None:
+                message = f"command: запись {identifier} не найдена"
+                raise RecordNotFoundError(message)
+            output = connection.execute(
+                "SELECT * FROM output WHERE command = ?",
+                (identifier,)).fetchone()
+            return {"command": dict(row),
+                    "output": None if output is None else dict(output)}
+
     def fetch_report(self, moment):
         with self.connect() as connection:
             return [dict(row) for row in connection.execute(

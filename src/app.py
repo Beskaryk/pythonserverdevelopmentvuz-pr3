@@ -10,6 +10,7 @@ from flask import (Blueprint, Flask, current_app, jsonify, render_template,
                    request, send_from_directory)
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
+from .events import command_events
 from .schemas import (CommandCreate, CommandFilters, IdentifierQuery,
                       OutputFilters, ParticipantCreate, ParticipantFilters)
 from .settings import load_settings
@@ -30,6 +31,8 @@ def create_app(settings=None):
     app.register_blueprint(api)
     app.add_url_rule("/", view_func=index)
     app.add_url_rule("/audio/<int:identifier>", view_func=download_audio)
+    app.add_url_rule("/core/api/command-events/<int:identifier>",
+                     view_func=command_events)
     return app
 
 
