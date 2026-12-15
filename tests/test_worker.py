@@ -7,6 +7,8 @@ import pytest
 
 from src import worker
 
+EXPECTED_WAIT_SECONDS = 0.06
+
 
 @pytest.mark.parametrize("error", [
     OSError("CLI missing"), subprocess.TimeoutExpired("ffmpeg", 150)])
@@ -30,15 +32,15 @@ def test_worker_records_process_failure(api, settings, monkeypatch, error):
 
 
 def test_empty_queue_waits_configured_time(settings, monkeypatch):
-    class StopWorker(Exception):
+    class StopWorkerError(Exception):
         """Прервать цикл после первого ожидания."""
 
     def stop_after_wait(seconds):
-        assert seconds == pytest.approx(0.06)
-        raise StopWorker
+        assert seconds == pytest.approx(EXPECTED_WAIT_SECONDS)
+        raise StopWorkerError
 
     monkeypatch.setattr(worker.time, "sleep", stop_after_wait)
-    with pytest.raises(StopWorker):
+    with pytest.raises(StopWorkerError):
         worker.run(settings)
 
 

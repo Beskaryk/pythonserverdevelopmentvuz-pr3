@@ -75,8 +75,9 @@ async def convert_three(url, samples, settings, process_queue):
 
 def test_three_conversions(url, samples, settings, worker_once):
     outputs = asyncio.run(convert_three(url, samples, settings, worker_once))
+    expected_ids = range(FIRST_COMMAND, FIRST_COMMAND + EXPECTED_SAMPLE_COUNT)
     ids = {output["command"] for output in outputs}
-    assert ids == {1, 2, 3}
+    assert ids == set(expected_ids)
     with httpx.Client(base_url=url) as http:
         assert "Извлечение звука" in http.get("/").text
         results = [download(http, output) for output in outputs]
@@ -87,7 +88,7 @@ def test_three_conversions(url, samples, settings, worker_once):
     journal = (settings.data_dir / "journal.log").read_text(encoding="utf-8")
     work = [line.split()[1] for line in journal.splitlines()
             if " working" in line]
-    assert work == ["command=1", "command=2", "command=3"]
+    assert work == [f"command={identifier}" for identifier in expected_ids]
 
 
 def download(http, output):
