@@ -47,9 +47,9 @@ def test_empty_queue_waits_configured_time(settings, monkeypatch):
 
 
 def test_worker_skips_stale_identifier(settings, monkeypatch):
-    batches = iter(([STALE_COMMAND], []))
+    batches = iter(([{"identifier": STALE_COMMAND}], []))
     monkeypatch.setattr(
-        Store, "unfinished_identifiers", lambda store: next(batches))
+        Store, "unfinished_commands", lambda store: next(batches))
 
     worker.run(settings, once=True)
 

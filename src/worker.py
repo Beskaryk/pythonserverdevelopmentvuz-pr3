@@ -43,10 +43,10 @@ def run(settings, once=False):
     """Обрабатывать очередь и ждать N минут, если она пуста."""
     store = Store(settings.database)
     while True:
-        identifiers = store.unfinished_identifiers()
-        if identifiers:
-            for identifier in identifiers:
-                job = store.claim(identifier)
+        commands = store.unfinished_commands()
+        if commands:
+            for command in commands:
+                job = store.claim(command["identifier"])
                 if job is not None:
                     run_job(settings, store, job)
         elif once:

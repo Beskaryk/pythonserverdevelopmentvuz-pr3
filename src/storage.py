@@ -104,13 +104,13 @@ class Store:
             raise ValidationError("Участник не найден") from exception
         return {"identifier": identifier, **record}
 
-    def unfinished_identifiers(self):
-        """Получить номера задач для очередного прохода обработчика."""
+    def unfinished_commands(self):
+        """Получить записи Command для очередного прохода обработчика."""
         with self.connect() as connection:
             rows = connection.execute(
-                "SELECT identifier FROM command "
+                f"SELECT {COLUMNS['command']} FROM command "
                 "WHERE state IN ('pending', 'working') ORDER BY identifier")
-            return [row["identifier"] for row in rows]
+            return rows.fetchall()
 
     def claim(self, identifier):
         """Взять выбранную задачу, если она ещё не завершена."""
