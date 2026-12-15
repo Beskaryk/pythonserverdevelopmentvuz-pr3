@@ -43,16 +43,21 @@ async def watch_first_command(http, settings, process_queue):
         assert await anext(lines) == ": keep-alive"
         assert not settings.audio.exists()
         await asyncio.to_thread(process_queue)
-        async for line in lines:
-            if line.startswith("data: "):
-                end = json.loads(line.removeprefix("data: "))
-                if end["output"] is None:
-                    assert end["command"]["state"] == "working"
-                    continue
-                assert end["command"]["state"] == "done"
-                assert end["output"]["command"] == FIRST_COMMAND
-                return
-        pytest.fail("SSE не прислал итоговый статус")
+        await assert_completion_event(lines)
+
+
+async def assert_completion_event(lines):
+    async for line in lines:
+        if not line.startswith("data: "):
+            continue
+        event = json.loads(line.removeprefix("data: "))
+        if event["output"] is None:
+            assert event["command"]["state"] == "working"
+            continue
+        assert event["command"]["state"] == "done"
+        assert event["output"]["command"] == FIRST_COMMAND
+        return
+    pytest.fail("SSE не прислал итоговый статус")
 
 
 async def convert_three(url, samples, settings, process_queue):

@@ -1,8 +1,8 @@
 """HTTP API для постановки задач в очередь."""
 
+import binascii
 import time
 from base64 import b64decode
-from binascii import Error as DecodeError
 from http import HTTPStatus
 
 import pydantic
@@ -113,7 +113,7 @@ def decode_video(body):
         raise ValidationError("Нужен MP4-файл в поле video")
     try:
         video = b64decode(body.video, validate=True)
-    except (DecodeError, ValueError) as exception:
+    except (binascii.Error, ValueError) as exception:
         raise ValidationError("Некорректный Base64") from exception
     if len(video) > VIDEO_LIMIT:
         raise RequestEntityTooLarge()
