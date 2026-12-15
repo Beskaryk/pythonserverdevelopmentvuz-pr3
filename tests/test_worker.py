@@ -6,8 +6,10 @@ from http import HTTPStatus
 import pytest
 
 from src import worker
+from src.storage import Store
 
 EXPECTED_WAIT_SECONDS = 0.06
+STALE_COMMAND = 1
 
 
 @pytest.mark.parametrize("error", [
@@ -42,6 +44,16 @@ def test_empty_queue_waits_configured_time(settings, monkeypatch):
     monkeypatch.setattr(worker.time, "sleep", stop_after_wait)
     with pytest.raises(StopWorkerError):
         worker.run(settings)
+
+
+def test_worker_skips_stale_identifier(settings, monkeypatch):
+    batches = iter(([STALE_COMMAND], []))
+    monkeypatch.setattr(
+        Store, "unfinished_identifiers", lambda store: next(batches))
+
+    worker.run(settings, once=True)
+
+    assert not (settings.data_dir / "journal.log").exists()
 
 
 def test_cli_imports_do_not_start_work(settings):

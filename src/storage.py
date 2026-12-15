@@ -104,20 +104,27 @@ class Store:
             raise ValidationError("Участник не найден") from exception
         return {"identifier": identifier, **record}
 
-    def claim(self):
-        """Взять задачу. Working означает, что её надо повторить."""
+    def unfinished_identifiers(self):
+        """Получить номера задач для очередного прохода обработчика."""
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT identifier FROM command "
+                "WHERE state IN ('pending', 'working') ORDER BY identifier")
+            return [row["identifier"] for row in rows]
+
+    def claim(self, identifier):
+        """Взять выбранную задачу, если она ещё не завершена."""
         with self.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                "SELECT identifier, video FROM command "
-                "WHERE state IN ('pending', 'working') "
-                "ORDER BY identifier LIMIT 1").fetchone()
+                "SELECT video FROM command WHERE identifier = ? "
+                "AND state IN ('pending', 'working')", (identifier,)).fetchone()
             if row is None:
                 return None
             connection.execute(
                 "UPDATE command SET state = 'working' WHERE identifier = ?",
-                (row["identifier"],))
-            return row["identifier"], row["video"]
+                (identifier,))
+            return identifier, row["video"]
 
     def complete(self, identifier, output):
         """Сохранить результат и статус в одной транзакции."""

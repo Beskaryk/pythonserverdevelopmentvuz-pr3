@@ -114,7 +114,7 @@ async def convert_invalid(url, settings, process_queue):
             task = group.create_task(Client(url).convert("bad.mp4", b"broken"))
             await wait_for_queue(http, 1)
             store = Store(settings.database)
-            identifier, _ = store.claim()
+            identifier, _ = store.claim(FIRST_COMMAND)
             assert store.inspect("command", identifier)["state"] == "working"
             await asyncio.to_thread(process_queue)
         return task.result()
